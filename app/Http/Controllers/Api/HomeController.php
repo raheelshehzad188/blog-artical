@@ -12,7 +12,10 @@ use Illuminate\Http\Request;
 class HomeController extends Controller
 {
     /**
-     * Subcategories of a top-level category + 5 most recent posts under that branch.
+     * Home feed for any category (top-level or subcategory).
+     *
+     * - subcategories: direct children of the given category
+     * - recent_posts: last 5 posts in this category + all nested descendants
      *
      * Query: main_category_id (optional if HOME_MAIN_CATEGORY_ID / config is set)
      */
@@ -29,13 +32,16 @@ class HomeController extends Controller
             ], 422);
         }
 
-        $main = Category::query()
-            ->whereNull('parent_id')
-            ->whereKey($mainId)
-            ->firstOrFail();
+        $anchor = Category::query()->whereKey($mainId)->first();
+        if (! $anchor) {
+            return response()->json([
+                'message' => 'Category not found.',
+                'main_category_id' => $mainId,
+            ], 404);
+        }
 
         $subcategories = Category::query()
-            ->where('parent_id', $main->id)
+            ->where('parent_id', $anchor->id)
             ->withCount('posts')
             ->orderBy('name')
             ->get()
@@ -49,12 +55,7 @@ class HomeController extends Controller
             ->values()
             ->all();
 
-        $branchCategoryIds = Category::query()
-            ->where('parent_id', $main->id)
-            ->pluck('id')
-            ->push((int) $main->id)
-            ->unique()
-            ->values();
+        $branchCategoryIds = $this->collectBranchCategoryIds((int) $anchor->id);
 
         $recentPosts = Post::query()
             ->whereIn('category_id', $branchCategoryIds)
@@ -68,13 +69,43 @@ class HomeController extends Controller
 
         return response()->json([
             'main_category' => [
-                'id' => $main->id,
-                'name' => $main->name,
-                'slug' => $main->slug,
-                'description' => $main->description,
+                'id' => $anchor->id,
+                'name' => $anchor->name,
+                'slug' => $anchor->slug,
+                'description' => $anchor->description,
+                'parent_id' => $anchor->parent_id,
             ],
             'subcategories' => $subcategories,
             'recent_posts' => $recentPosts,
         ]);
+    }
+
+    /**
+     * Category id plus every descendant id (BFS).
+     *
+     * @return list<int>
+     */
+    private function collectBranchCategoryIds(int $rootId): array
+    {
+        $ids = [$rootId];
+        $queue = [$rootId];
+
+        while ($queue !== []) {
+            $id = (int) array_shift($queue);
+            $childIds = Category::query()
+                ->where('parent_id', $id)
+                ->pluck('id')
+                ->all();
+
+            foreach ($childIds as $childId) {
+                $childId = (int) $childId;
+                if (! in_array($childId, $ids, true)) {
+                    $ids[] = $childId;
+                    $queue[] = $childId;
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 }

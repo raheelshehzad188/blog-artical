@@ -4,7 +4,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Home API — default main (top-level) category id
+    | Home API — default category id (any level: main or subcategory)
     |--------------------------------------------------------------------------
     |
     | Used when GET /api/home is called without ?main_category_id=

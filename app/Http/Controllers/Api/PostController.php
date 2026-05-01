@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Post;
+use App\Models\PostQuestion;
 use App\Support\ApiPostSerializer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -73,6 +74,9 @@ class PostController extends Controller
 
     /**
      * MCQs for a post.
+     *
+     * `correct_option` (string) is the 0-based index of the right choice in `options`
+     * (e.g. "0" = first option, "1" = second). Use `correct_option_index` + `correct_answer_text` for clarity.
      */
     public function questions(Post $post): JsonResponse
     {
@@ -80,9 +84,26 @@ class PostController extends Controller
             ->orderBy('id')
             ->get(['id', 'post_id', 'question', 'options', 'correct_option', 'created_at', 'updated_at']);
 
+        $questions = $rows->map(function (PostQuestion $q): array {
+            $opts = is_array($q->options) ? $q->options : [];
+            $n = count($opts);
+            $idx = $n > 0
+                ? max(0, min($n - 1, (int) $q->correct_option))
+                : 0;
+
+            $row = $q->toArray();
+            $row['correct_option_index'] = $idx;
+            $row['correct_answer_text'] = $opts[$idx]['text'] ?? null;
+
+            return $row;
+        })->values()->all();
+
         return response()->json([
             'post_id' => $post->id,
-            'questions' => $rows,
+            'meta' => [
+                'correct_option' => '0-based index into options[]: "0" = first option (e.g. True), "1" = second (e.g. False). Compare with the index of the option the user taps.',
+            ],
+            'questions' => $questions,
         ]);
     }
 }
