@@ -1,0 +1,117 @@
+{
+	"info": {
+		"_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+		"name": "Arabic Blog API",
+		"description": "Mobile / app endpoints: home, posts by category, post detail, questions.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://127.0.0.1:9500/api"
+		},
+		{
+			"key": "main_category_id",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "category_id",
+			"value": "2",
+			"type": "string"
+		},
+		{
+			"key": "post_id",
+			"value": "1",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Home (subcategories + 5 recent posts)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/home?main_category_id={{main_category_id}}",
+					"host": ["{{base_url}}"],
+					"path": ["home"],
+					"query": [
+						{
+							"key": "main_category_id",
+							"value": "{{main_category_id}}",
+							"description": "Top-level category id (hardcode in app or set HOME_MAIN_CATEGORY_ID and omit)"
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "Posts by category id",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/categories/{{category_id}}/posts?per_page=15",
+					"host": ["{{base_url}}"],
+					"path": ["categories", "{{category_id}}", "posts"],
+					"query": [
+						{
+							"key": "per_page",
+							"value": "15",
+							"description": "1–50, default 15"
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "Post detail by id",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/posts/by-id/{{post_id}}",
+					"host": ["{{base_url}}"],
+					"path": ["posts", "by-id", "{{post_id}}"]
+				}
+			}
+		},
+		{
+			"name": "Questions by post id",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/posts/{{post_id}}/questions",
+					"host": ["{{base_url}}"],
+					"path": ["posts", "{{post_id}}", "questions"]
+				}
+			}
+		},
+		{
+			"name": "Legacy: post by slug (full model + questions)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/posts/my-post-slug",
+					"host": ["{{base_url}}"],
+					"path": ["posts", "my-post-slug"]
+				}
+			}
+		},
+		{
+			"name": "All top-level categories (existing)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/categories",
+					"host": ["{{base_url}}"],
+					"path": ["categories"]
+				}
+			}
+		}
+	]
+}
